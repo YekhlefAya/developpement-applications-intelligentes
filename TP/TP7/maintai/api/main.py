@@ -53,6 +53,10 @@ async def log_requests(request: Request, call_next):
     ms = (time.perf_counter() - t0) * 1000.0
     stats.record(response.status_code, ms)
     logger.info("%s %s %d %.1f ms", request.method, request.url.path, response.status_code, ms)
+    log_file = get_settings().log_dir / "api.log"
+    log_file.parent.mkdir(parents=True, exist_ok=True)
+    with log_file.open("a", encoding="utf-8") as f:
+        f.write(f"{request.method} {request.url.path} {response.status_code} {ms:.1f} ms\n")
     return response
 
 

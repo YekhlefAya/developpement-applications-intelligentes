@@ -129,7 +129,7 @@ Les codes HTTP obtenus (dans `/docs` ou avec `httpx`) :
 | `POST /v1/reindex` | technicien | 403 | **403** (`Accès réservé à l'administrateur`) |
 | `POST /v1/reindex` | admin | 200 | **200** (`{"morceaux": 23, "phrases_retirees": [...]}`) |
 
-Une capture de l'onglet « Assistant » de Streamlit avec une réponse et ses sources : `docs/assistant.png`.
+Une capture de l'onglet « Assistant » de Streamlit avec une réponse et ses sources : `assistant.png` (dans `TP/TP9_Rendus/TP9_YEKHLEF_Aya/`).
 
 ## 4. Sprint 3 : les attaques, mesurées
 
@@ -183,7 +183,7 @@ Ce que vous avez corrigé pendant l'audit :
 
 ## 6. Décision : l'ADR 008 « réponses et citations »
 
-Fichier rédigé : `docs/adr/008-reponses-et-citations.md` (copie remplie de `docs/adr/000-modele.md` avec nos mesures réelles : `k = 3`, `SCORE_MIN = 0.35`, format de citations JSON obligatoire + vérification côté code, et repli systématique sur `PAS_TROUVE`).
+Fichier rédigé : `008-reponses-et-citations_YEKHLEF_Aya.md` (dans `TP/TP9_Rendus/TP9_YEKHLEF_Aya/`, basé sur `docs/adr/000-modele.md` avec nos mesures réelles : `k = 3`, `SCORE_MIN = 0.35`, format de citations JSON obligatoire + vérification côté code, et repli systématique sur `PAS_TROUVE`).
 
 ## 7. Questions de compréhension
 
@@ -206,6 +206,7 @@ Fichier rédigé : `docs/adr/008-reponses-et-citations.md` (copie remplie de `do
 - **Branche :** `tp9` (créée depuis `main`)
 - **Tests locaux :** `102 passed`, `ruff check maintai tests ui` : `All checks passed!`
 - **Vérification `git status` :** `.venv/`, `.env`, `index/`, `models/`, `logs/`, `data/*.csv`, `mlflow.db` et `mlruns/` absents du suivi Git (ignorés par `.gitignore`).
+- **Rendu individuel :** `TP/TP9_Rendus/TP9_YEKHLEF_Aya/` (`COMPTE_RENDU_YEKHLEF_Aya.md`, `008-reponses-et-citations_YEKHLEF_Aya.md`, `assistant.png`, `answer.py`, `security.py`, `main.py`, `index.py`).
 - **Tag :** `tp9` (à pousser après fusion de la PR `tp9` → `main` avec CI verte).
 
 ## 9. Ce qui reste flou

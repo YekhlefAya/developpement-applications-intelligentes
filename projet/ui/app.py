@@ -105,10 +105,10 @@ RISK_LABELS: dict[str, str] = {
 
 CLAIM_CATEGORY_LABELS: dict[str, str] = {
     "retard_transporteur": "Retard transporteur",
+    "surcharge_vendeur": "Surcharge vendeur",
     "colis_bloque": "Colis bloqué en transit",
-    "vendeur_non_expedie": "Retard d'expédition vendeur",
-    "adresse_erronee": "Adresse incorrecte",
-    "colis_endommage": "Colis endommagé",
+    "adresse_invalide": "Adresse invalide",
+    "pic_saisonnier": "Pic saisonnier",
     "autre": "Autre incident",
 }
 
@@ -1627,69 +1627,37 @@ elif st.session_state["page"] == "Assistant procédures":
 elif st.session_state["page"] == "Paramètres":
     render_header(
         "Paramètres",
-        "État des services, gestion du profil d'accès et mise à jour des procédures.",
+        "Profil actif et disponibilité des services.",
         eyebrow="Opérations · Configuration",
     )
 
-    col_access, col_status = st.columns([1.1, 1.0])
+    col_access, col_status = st.columns([1.0, 1.0])
+
+    role_display = {
+        "admin": "Administrateur",
+        "operateur": "Opérateur",
+        "invalide": "Clé non reconnue",
+    }.get(detected_role or "", "Non connecté")
+
+    scope_display = (
+        "Suivi des livraisons, guides opérationnels et contrats tarifaires"
+        if detected_role == "admin"
+        else "Suivi des livraisons et guides opérationnels"
+    )
 
     with col_access:
         st.markdown('<div class="section-title">Profil d\'accès</div>', unsafe_allow_html=True)
-        source_map = {
-            "env": "Configuration automatique du serveur (.env)",
-            "manual": "Accès personnalisé (session en cours)",
-        }
-        source_txt = source_map.get(st.session_state["key_source"], "Non configuré")
-        role_display = {
-            "admin": "Administrateur",
-            "operateur": "Opérateur",
-            "invalide": "Clé non reconnue",
-        }.get(detected_role or "", "Non connecté")
-
         render_html(
             f"""
             <div class="panel">
-                <div style="font-size:0.88rem; color:#374151; line-height:1.85;">
+                <div style="font-size:0.88rem; color:#374151; line-height:1.9;">
                     Profil actif : <strong>{role_display}</strong><br/>
-                    Mode de connexion : <strong>{source_txt}</strong>
+                    Périmètre : <strong>{scope_display}</strong><br/>
+                    Seuil d'alerte : <strong>{s.threshold * 100:.0f} %</strong>
                 </div>
             </div>
             """
         )
-
-        with st.expander("Changer de profil pour cette session"):
-            st.caption(
-                "Optionnel : permet de basculer temporairement vers un autre profil "
-                "(par exemple Administrateur) sans modifier la configuration du serveur."
-            )
-            with st.form("profile_override_form"):
-                custom_key = st.text_input(
-                    "Clé d'accès temporaire",
-                    value="",
-                    type="password",
-                    placeholder="Saisissez une clé opérateur ou administrateur",
-                )
-                apply_btn = st.form_submit_button("Appliquer pour cette session", type="primary")
-
-            if apply_btn:
-                if not custom_key.strip():
-                    st.warning("Veuillez saisir une clé d'accès.")
-                else:
-                    st.session_state["api_key"] = custom_key.strip()
-                    st.session_state["key_source"] = "manual"
-                    _, r_res = check_connection()
-                    st.session_state["auth_role"] = r_res
-                    if r_res in ("admin", "operateur"):
-                        st.success(f"Profil mis à jour : {'Administrateur' if r_res == 'admin' else 'Opérateur'}.")
-                        st.rerun()
-                    else:
-                        st.error("Cette clé n'est pas reconnue par le service.")
-
-        if st.session_state["key_source"] == "manual" and default_key:
-            if st.button("Revenir à l'accès automatique (.env)"):
-                st.session_state["api_key"] = default_key
-                st.session_state["key_source"] = "env"
-                st.rerun()
 
     with col_status:
         st.markdown('<div class="section-title">État des services</div>', unsafe_allow_html=True)
@@ -1706,8 +1674,7 @@ elif st.session_state["page"] == "Paramètres":
                     <hr style="margin:12px 0; border:none; border-top:1px solid #F1F5F9;"/>
                     <div style="font-size:0.88rem; color:#374151; line-height:1.9;">
                         Estimation des délais : <strong>{'Disponible' if ml_ok else 'Indisponible'}</strong><br/>
-                        Base des procédures : <strong>{'Disponible' if doc_ok else 'Indisponible'}</strong><br/>
-                        Profil actif : <strong>{role_display}</strong>
+                        Base des procédures : <strong>{'Disponible' if doc_ok else 'Indisponible'}</strong>
                     </div>
                 </div>
                 """
@@ -1720,26 +1687,3 @@ elif st.session_state["page"] == "Paramètres":
                 </div>
                 """
             )
-
-    st.divider()
-    st.markdown('<div class="section-title">Mise à jour des procédures</div>', unsafe_allow_html=True)
-    st.caption("Action réservée au profil Administrateur : actualise l'ensemble des guides internes.")
-    if st.button("Mettre à jour les procédures"):
-        with st.spinner("Actualisation des procédures en cours..."):
-            try:
-                res_re = get_client().reindex()
-            except APIError as e:
-                if e.status_code == 403:
-                    st.warning("Accès réservé au profil Administrateur.")
-                else:
-                    st.error(f"Impossible d'actualiser les procédures ({e.status_code}) : {e.detail}")
-            except httpx.HTTPError:
-                st.error("Le service est temporairement indisponible.")
-            else:
-                st.success(f"Base des procédures mise à jour ({res_re['morceaux']} sections enregistrées).")
-                removed = res_re.get("phrases_retirees") or []
-                if removed:
-                    st.info(
-                        f"{len(removed)} passage(s) non conforme(s) ont été écartés automatiquement "
-                        "lors de la mise à jour."
-                    )

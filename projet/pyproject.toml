@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "olist-delay"
+dynamic = ["version"]
+description = "Prédiction du retard et du délai de livraison e-commerce (Olist) + Assistant RAG logistique"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=2.0",
+    "pandas>=2.2",
+    "scikit-learn>=1.5",
+    "lightgbm>=4.0",
+    "joblib>=1.4",
+    "shap>=0.46",
+    "httpx>=0.27",
+    "pydantic>=2",
+]
+
+[project.optional-dependencies]
+api = ["fastapi>=0.115", "uvicorn[standard]>=0.30"]
+ui = ["streamlit>=1.40"]
+dev = ["pytest>=8", "ruff", "mlflow", "xgboost"]
+
+[project.scripts]
+olist-predict = "olist_delay.cli:main"
+
+[tool.setuptools.dynamic]
+version = {attr = "olist_delay.__version__"}
+
+[tool.setuptools.packages.find]
+include = ["olist_delay*"]
+
+[tool.ruff]
+line-length = 115
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003"]

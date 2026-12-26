@@ -1,8 +1,8 @@
 # Étude de conception – Prédiction du retard de livraison (Olist)
 
-**Groupe :** SOUILI Wiam – ELAOUAZI Hafsa – YEKHLEF Aya – BELHACHMI Hajar
-**Version :** Brouillon
-**Date :** 11/10/2026
+**Groupe :** YEKHLEF Aya – SOUILI Wiam – ELAOUAZI Hafsa
+**Version :** 2.0 (sans SMOTE — 100 % données réelles + module RAG logistique)
+**Date :** 20/12/2026
 
 ---
 
@@ -105,51 +105,28 @@ Les retards étant rares, un faux positif coûte peu, alors qu'un retard manqué
 | Construction des variables connues à l'achat (poids, volume, frais de port, États, mois, délai estimé, distance vendeur-client via la géolocalisation) | Règles et calculs (agrégation par code postal, distance haversine) | Calcul direct, sans apprentissage |
 | Classification : retard oui/non | ML : régression logistique (baseline) puis gradient boosting (LightGBM / XGBoost) | Une règle simple comme « vendeur et client dans des États différents » est trop grossière (8,0 % de retard contre 4,5 % si même État). Les données sont tabulaires, donc le DL n'est pas justifié. |
 | Régression : délai de livraison en jours (`delivery_days`) | ML : régression linéaire (baseline) puis gradient boosting | La date estimée par Olist seule a une MAE d'environ 13 jours (elle est volontairement prudente), et une prédiction constante environ 6,2 jours |
-| Déséquilibre des classes et choix du seuil | Découpage stratifié (`stratify`), puis `class_weight='balanced'` ou SMOTE (train uniquement) et réglage du seuil de décision (voir 3.1) | Sans traitement, un modèle qui prédit toujours « à l'heure » atteint 93 % d'accuracy sans rien détecter |
-| Explicabilité des prédictions | SHAP sur le modèle final | Le responsable logistique doit comprendre pourquoi une commande est signalée |
+| Déséquilibre des classes et choix du seuil | Pondération de la perte (`class_weight="balanced"` / `scale_pos_weight`) + réglage du seuil sur validation temporelle + *feature engineering* causal (voir 3.1 et ADR 001) | **Zéro donnée synthétique (SMOTE abandonné)** : sans traitement, « toujours à l'heure » a 94,7 % d'accuracy et 0 % de rappel |
+| Explicabilité des prédictions | Contributions locales (linéaires exactes / SHAP TreeExplainer) sur chaque prédiction | Le responsable logistique doit comprendre pourquoi une commande est signalée |
+| Assistant procédures logistiques *(module optionnel ajouté)* | RAG local contraint (Ollama `qwen3-embedding:0.6b` + `qwen2.5:1.5b`, citations obligatoires, rôles `operateur`/`admin`, filtre anti-injection) | Permet au responsable d'interroger les procédures d'escalade, relance et communication sans exposer les tarifs confidentiels |
 
-**Pas de LLM ni de RAG :** le problème repose sur des données tabulaires, sans texte à exploiter. Les avis clients sont écartés, car ils sont postérieurs à la livraison (fuite de données).
+**Séparation nette ML tabulaire / RAG :** la prédiction de retard et de délai reste 100 % tabulaire (les avis clients restent exclus pour éviter toute fuite). Le RAG porte uniquement sur le corpus interne de procédures logistiques (`corpus/`), avec contrôle d'accès par rôle et défense en profondeur (voir ADR 003).
 
-### 3.1 Traitement du déséquilibre des classes
+### 3.1 Traitement du déséquilibre des classes (100 % données réelles, zéro SMOTE)
 
-Les retards représentent 6,8 % des commandes livrées. Le traitement combine quatre méthodes, qui n'ont pas le même rôle.
+Les retards représentent 6,8 % des commandes livrées (soit **6 534 vrais retards réels** sur 96 203 commandes exploitables). **SMOTE a été définitivement abandonné** (voir ADR 001) : créer des commandes synthétiques par interpolation linéaire sur des données tabulaires géographiques et calendaires génère des cas fictifs irréalistes et dégrade la calibration des probabilités.
+
+Le traitement repose exclusivement sur des **données 100 % réelles** en quatre leviers :
 
 | Méthode | Rôle | Où elle s'applique |
 |---|---|---|
-| Stratification (`stratify`) | Garder la même proportion de retards dans chaque sous-ensemble (entraînement, test, plis de validation), au lieu de laisser le hasard la faire varier | Au découpage des données |
-| Pondération des classes (`class_weight='balanced'`) | Donner plus de poids aux retards pendant l'apprentissage | À l'entraînement |
-| Suréchantillonnage (SMOTE) | Créer des retards synthétiques pour équilibrer l'entraînement | Entraînement uniquement, jamais sur le test |
-| Réglage du seuil de décision | Choisir le seuil qui donne le rappel visé à la précision minimale | Après l'entraînement, sur les scores du modèle |
+| Pondération de la perte (`class_weight="balanced"` / `scale_pos_weight`) | Pénalise davantage un vrai retard manqué pendant l'apprentissage sans inventer une seule ligne | À l'entraînement |
+| *Feature engineering* strictement causal | Distance Haversine, marge promise / distance, historique vendeur et route **sur commandes déjà livrées avant l'achat**, tension récente 14 j, jours fériés réels du Brésil | Entraînement et API (module partagé `olist_delay/features.py`) |
+| Découpage strictement chronologique (`temporal_split`) | Train (65 %), Validation temporelle (15 %) pour le seuil, Test final (20 % les plus récents) | Évaluation sans fuite temporelle |
+| Réglage du seuil de décision (`select_threshold`) | Choisit le seuil optimisant le compromis rappel/précision (ex. `0,60` → rappel 47,8 %, précision 12,5 % sur le test) | Sur les scores après entraînement |
 
-**Pourquoi stratifier.** Avec une classe rare, un tirage aléatoire simple peut donner un sous-ensemble qui contient trop ou trop peu de retards. Les métriques du test (rappel, précision, PR-AUC) deviennent alors instables et deux découpages donnent des résultats différents. À titre d'illustration, un découpage stratifié 80/20 sur les 96 470 commandes livrées place environ 5 227 retards dans l'entraînement (77 176 commandes) et environ 1 307 dans le test (19 294 commandes), soit 6,8 % dans chacun.
-
-**Mise en œuvre avec scikit-learn :**
-
-```python
-from sklearn.model_selection import train_test_split, StratifiedKFold
-
-# Découpage aléatoire stratifié : la proportion de retards est conservée
-X_train, X_test, y_train, y_test = train_test_split(
-    X, y, test_size=0.2, stratify=y, random_state=42
-)
-
-# Validation croisée stratifiée, appliquée à l'entraînement uniquement
-cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
-```
-
-**Ce que la stratification ne fait pas.**
-
-- Elle ne rééquilibre pas les classes : l'entraînement reste à 93,2 % de commandes à l'heure et 6,8 % de retards. Elle garantit seulement que les sous-ensembles se ressemblent. Le déséquilibre lui-même est traité par la pondération des classes, SMOTE et le réglage du seuil.
-- Elle ne s'applique pas au test final. Un découpage stratifié est aléatoire : il mélange les périodes, ce qui crée une fuite temporelle. L'étude le constate déjà : le split aléatoire stratifié donne une AUC de 0,79 et une PR-AUC de 0,25, contre 0,68 et 0,063 avec le split temporel. La référence reste donc le split temporel.
-- Dans un split temporel, la proportion de retards ne peut pas être imposée : elle dépend de la période. Le test temporel contient 3,5 % de retards (taux de base 0,035) contre 6,8 % sur l'ensemble des commandes. Les résultats doivent être lus avec ce taux de base.
-
-**Utilisation retenue :**
-
-- **Test final :** split temporel (les 20 % de commandes les plus récentes), sans stratification.
-- **Réglage du modèle et du seuil :** validation croisée stratifiée (`StratifiedKFold`) sur l'entraînement, avec SMOTE appliqué dans chaque pli d'entraînement seulement. Ces plis étant aléatoires, ils sont un peu optimistes ; le seuil retenu est donc revérifié sur le test temporel.
-- **Comparaison de référence :** split aléatoire stratifié, pour mesurer l'écart avec le split temporel.
-
-La stratification concerne la classification. Pour la régression sur le délai de livraison, la cible est continue et le découpage suit l'ordre des dates.
+**Résultats mesurés (100 % données réelles, split temporel strict, sans SMOTE — voir ADR 002) :**
+- **Classification (`is_late`) :** **PR-AUC = 0,1240** (critère ≥ 0,12 atteint, 2× la baseline initiale `0,063`), **ROC-AUC = 0,7568**, **Rappel = 47,8 %** (≥ 40 %), **Précision = 12,5 %** (≥ 10 %), **F1 = 0,1984**.
+- **Régression (`delivery_days`) :** **MAE = 3,98 jours** (critère ≤ 4,0 j atteint, contre `4,96 j` en médiane constante et `13,11 j` pour la date estimée par Olist).
 
 ---
 

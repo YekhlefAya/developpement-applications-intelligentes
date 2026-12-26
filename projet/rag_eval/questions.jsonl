@@ -1,0 +1,10 @@
+{"question": "À quelle heure démarre la revue quotidienne des alertes de retard ?", "source": "regles_seuil_et_priorisation.md", "attendu": "9 h"}
+{"question": "Quel est le volume maximal d'alertes quotidiennes compatible avec l'équipe ?", "source": "regles_seuil_et_priorisation.md", "attendu": "30 alertes"}
+{"question": "Dans quel délai agir pour une commande classée en risque élevé ?", "source": "procedure_retard_livraison.md", "attendu": "deux heures"}
+{"question": "Quelle est la marge maximale autorisée pour repousser une date promise ?", "source": "procedure_retard_livraison.md", "attendu": "5 jours"}
+{"question": "Peut-on sanctionner automatiquement un vendeur à partir du score du modèle ?", "source": "procedure_relance_vendeur.md", "attendu": "interdit"}
+{"question": "Quand faut-il déclencher la cellule de crise logistique ?", "source": "procedure_escalade_transporteur.md", "attendu": "12 %"}
+{"question": "À partir de quel retard proposer un bon d'achat de 15 R$ au client ?", "source": "guide_communication_client.md", "attendu": "7 jours"}
+{"question": "Quand un incident logistique est-il classé critique (urgence 3) ?", "source": "manuel_operations_marketplace.md", "attendu": "50 commandes"}
+{"question": "Avant quelle heure les vendeurs doivent-ils déposer les colis pendant le Black Friday ?", "source": "note_transporteur_pic_saisonnier.md", "attendu": "14 h"}
+{"question": "Quel est l'écart de dérive qui déclenche un réentraînement complet ?", "source": "regles_seuil_et_priorisation.md", "attendu": "1,0"}

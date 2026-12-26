@@ -1,0 +1,14 @@
+# Dépendances figées pour l'image Docker de service (API + Streamlit + LightGBM + SHAP).
+# Ni mlflow, ni pytest, ni ruff : l'entraînement et les tests restent hors image.
+numpy==2.4.4
+pandas==3.0.2
+pyarrow==26.0.1
+scikit-learn==1.8.0
+lightgbm==4.7.0
+joblib==1.5.3
+shap==0.51.0
+fastapi==0.141.1
+uvicorn[standard]==0.54.0
+httpx==0.28.1
+pydantic==2.14.2
+streamlit==1.68.0

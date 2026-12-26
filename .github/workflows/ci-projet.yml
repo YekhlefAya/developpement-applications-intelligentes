@@ -1,0 +1,49 @@
+# Intégration continue du projet Olist Delay (Équipe : YEKHLEF Aya, SOUILI Wiam, ELAOUAZI Hafsa).
+# Ne remplace pas .github/workflows/ci.yml (qui reste dédié à TP/TP9).
+
+name: ci-projet
+
+on:
+  push:
+    branches: [main]
+    paths: ["projet/**", ".github/workflows/ci-projet.yml"]
+    tags: ["projet-v*"]
+  pull_request:
+    paths: ["projet/**", ".github/workflows/ci-projet.yml"]
+
+defaults:
+  run:
+    working-directory: projet
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: projet/requirements.txt
+      - run: pip install -r requirements.txt
+      - run: pip install -e . --no-deps
+      - run: ruff check olist_delay tests ui
+      - run: python -m pytest
+
+  image:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build -t olist-delay:ci .
+      - name: Publier l'image (tags projet-v* seulement)
+        if: startsWith(github.ref, 'refs/tags/projet-v')
+        run: |
+          IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/olist-delay:${GITHUB_REF_NAME}
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker tag olist-delay:ci "$IMAGE"
+          docker push "$IMAGE"
+          echo "Image publiée : $IMAGE"

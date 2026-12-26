@@ -1,0 +1,22 @@
+# Données et ML (versions figées)
+numpy==2.4.4
+pandas==3.0.2
+pyarrow==26.0.1
+scikit-learn==1.8.0
+lightgbm==4.7.0
+xgboost==3.2.0
+joblib==1.5.3
+shap==0.51.0
+# API
+fastapi==0.141.1
+uvicorn[standard]==0.54.0
+httpx==0.28.1
+pydantic==2.14.2
+# Interface
+streamlit==1.68.0
+# Suivi MLflow
+mlflow==3.18.1
+# Tests et qualité
+pytest==9.1.1
+ruff==0.17.3
+pyyaml==6.0.3

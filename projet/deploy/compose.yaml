@@ -1,0 +1,36 @@
+# Déploiement Olist Delay sur machine cible (Docker seulement, rollback en modifiant OLIST_IMAGE dans .env).
+
+services:
+  api:
+    image: ${OLIST_IMAGE:?indiquez OLIST_IMAGE dans .env}
+    env_file: .env
+    environment:
+      OLIST_LLM_URL: ${OLIST_LLM_URL:-http://host.docker.internal:11434}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./models:/app/models:ro
+      - ./logs:/app/logs
+      - ./corpus:/app/corpus:ro
+      - ./index:/app/index
+    restart: unless-stopped
+
+  ui:
+    image: ${OLIST_IMAGE:?indiquez OLIST_IMAGE dans .env}
+    env_file: .env
+    command:
+      [
+        "python", "-m", "streamlit", "run", "ui/app.py",
+        "--server.address=0.0.0.0", "--server.port=8501", "--server.headless=true"
+      ]
+    environment:
+      OLIST_API_URL: http://api:8000
+    ports:
+      - "8501:8501"
+    volumes:
+      - ./models:/app/models:ro
+    depends_on:
+      - api
+    restart: unless-stopped

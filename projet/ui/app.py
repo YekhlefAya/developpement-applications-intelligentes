@@ -1653,7 +1653,7 @@ elif st.session_state["page"] == "Paramètres":
                 <div style="font-size:0.88rem; color:#374151; line-height:1.9;">
                     Profil actif : <strong>{role_display}</strong><br/>
                     Périmètre : <strong>{scope_display}</strong><br/>
-                    Seuil d'alerte : <strong>{s.threshold * 100:.0f} %</strong>
+                    Seuil d'alerte : <strong>{getattr(s, "threshold", 0.60) * 100:.0f} %</strong>
                 </div>
             </div>
             """

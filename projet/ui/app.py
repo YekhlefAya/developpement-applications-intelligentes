@@ -234,16 +234,23 @@ section[data-testid="stSidebar"] > div:first-child {
     padding-right: 1rem;
 }
 section[data-testid="stSidebar"] [data-testid="stVerticalBlock"] {
-    gap: 0.45rem;
+    gap: 0.4rem !important;
+}
+section[data-testid="stSidebar"] [data-testid="stMarkdown"],
+section[data-testid="stSidebar"] [data-testid="stMarkdown"] > div,
+section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"],
+section[data-testid="stSidebar"] [data-testid="stElementContainer"] {
+    margin-bottom: 0 !important;
+    margin-top: 0 !important;
 }
 
 .brand-wrap {
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 2px 4px 18px 4px;
+    padding: 2px 4px 16px 4px;
     border-bottom: 1px solid #F1F5F9;
-    margin-bottom: 16px;
+    margin-bottom: 6px;
 }
 .brand-mark {
     width: 34px;
@@ -276,15 +283,20 @@ section[data-testid="stSidebar"] [data-testid="stVerticalBlock"] {
 }
 
 .nav-section {
+    display: block;
     font-size: 0.68rem;
     font-weight: 600;
     letter-spacing: 0.09em;
     text-transform: uppercase;
     color: #94A3B8;
-    padding: 4px 8px 6px 8px;
-    margin: 10px 0 4px 0;
-    line-height: 1.5;
+    padding: 12px 8px 6px 8px;
+    margin: 0;
+    line-height: 1.4;
     text-align: left;
+}
+section[data-testid="stSidebar"] [data-testid="stElementContainer"]:has(.nav-section) {
+    margin-bottom: 4px !important;
+    min-height: 30px !important;
 }
 
 /* Boutons de navigation latérale strictement alignés à gauche */

@@ -54,6 +54,9 @@ class OlistClient:
     def predict(self, order: dict) -> dict:
         return self._post("/v1/predict", order)
 
+    def explain(self, order: dict) -> dict:
+        return self._post("/v1/explain", order)
+
     def alerts(self, limit: int = 50, only_alerts: bool = True) -> list[dict]:
         return self._get("/v1/alerts", params={"limit": limit, "only_alerts": only_alerts})  # type: ignore[return-value]
 

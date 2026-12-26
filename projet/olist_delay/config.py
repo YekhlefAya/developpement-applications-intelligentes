@@ -93,6 +93,9 @@ class Settings:
     llm_url: str = "http://localhost:11434"
     llm_model: str = "qwen2.5:1.5b"
     embed_model: str = "qwen3-embedding:0.6b"
+    threshold: float = 0.60
+    cost_late: float = 150.0
+    cost_alert: float = 20.0
 
     @property
     def classifier_path(self) -> Path:
@@ -146,4 +149,7 @@ def get_settings() -> Settings:
         llm_url=os.getenv("OLIST_LLM_URL", "http://localhost:11434"),
         llm_model=os.getenv("OLIST_LLM_MODEL", "qwen2.5:1.5b"),
         embed_model=os.getenv("OLIST_EMBED_MODEL", "qwen3-embedding:0.6b"),
+        threshold=float(os.getenv("OLIST_THRESHOLD", "0.60")),
+        cost_late=float(os.getenv("OLIST_COST_LATE", "150.0")),
+        cost_alert=float(os.getenv("OLIST_COST_ALERT", "20.0")),
     )

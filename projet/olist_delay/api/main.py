@@ -14,6 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from olist_delay import __version__
 from olist_delay.api.schemas import (
     ClaimIn,
+    ExplicationOut,
     HealthOut,
     OrderInput,
     PredictionOut,
@@ -21,6 +22,7 @@ from olist_delay.api.schemas import (
 )
 from olist_delay.api.security import require_admin, require_api_key
 from olist_delay.config import get_settings
+from olist_delay.explain import contributions as compute_contributions
 from olist_delay.llm import LLM, Signalement, extraire_signalement, ollama_signalement
 from olist_delay.monitoring import RequestStats, log_prediction, logger, read_recent_alerts
 from olist_delay.predict import DelayPredictor
@@ -124,6 +126,24 @@ def predict(order: OrderInput) -> PredictionOut:
     result = predictor.predict(payload)
     log_prediction(get_settings().predictions_log, payload, result)
     return PredictionOut(**result)
+
+
+@router.post("/explain", response_model=ExplicationOut)
+def explain(order: OrderInput) -> ExplicationOut:
+    """Explique une alerte : base + somme(contributions) = logit (identique à /v1/predict)."""
+    predictor: DelayPredictor | None = state.get("predictor")
+    if predictor is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Modèle non chargé : lancez python -m olist_delay.train puis redémarrez l'API",
+        )
+    res = compute_contributions(
+        predictor.classifier,
+        order.model_dump(),
+        priors=predictor.priors,
+        threshold=float(predictor.metadata["threshold"]),
+    )
+    return ExplicationOut(**res)
 
 
 @router.get("/alerts")

@@ -770,7 +770,7 @@ st.session_state["auth_role"] = detected_role
 
 NAV_GROUPS: list[tuple[str, list[str]]] = [
     ("Pilotage", ["Tableau de bord", "Évaluer une commande", "Alertes du jour"]),
-    ("Opérations", ["Procédures et incidents", "Paramètres"]),
+    ("Opérations", ["Assistant procédures", "Paramètres"]),
 ]
 
 with st.sidebar:
@@ -1508,12 +1508,12 @@ elif st.session_state["page"] == "Alertes du jour":
 
 
 # ==============================================================================
-# PAGE 4 : PROCÉDURES ET INCIDENTS
+# PAGE 4 : ASSISTANT PROCÉDURES (RAG & INCIDENTS)
 # ==============================================================================
-elif st.session_state["page"] == "Procédures et incidents":
+elif st.session_state["page"] == "Assistant procédures":
     render_header(
-        "Procédures et incidents",
-        "Consultation des guides internes et qualification structurée des incidents de livraison.",
+        "Assistant procédures",
+        "Recherche dans les guides internes avec sources vérifiées et qualification des incidents.",
         eyebrow="Opérations · Base documentaire",
     )
 

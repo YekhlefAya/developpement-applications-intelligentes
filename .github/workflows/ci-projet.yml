@@ -7,7 +7,7 @@ on:
   push:
     branches: [main]
     paths: ["projet/**", ".github/workflows/ci-projet.yml"]
-    tags: ["projet-v*"]
+    tags: ["v*", "projet-v*"]
   pull_request:
     paths: ["projet/**", ".github/workflows/ci-projet.yml"]
 
@@ -39,8 +39,8 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: docker build -t olist-delay:ci .
-      - name: Publier l'image (tags projet-v* seulement)
-        if: startsWith(github.ref, 'refs/tags/projet-v')
+      - name: Publier l'image (tags v* ou projet-v* seulement)
+        if: startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/tags/projet-v')
         run: |
           IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/olist-delay:${GITHUB_REF_NAME}
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin

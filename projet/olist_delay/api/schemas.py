@@ -70,6 +70,23 @@ class ShapFactor(BaseModel):
     direction: Literal["augmente_risque", "reduit_risque"]
 
 
+class ContributionItem(BaseModel):
+    feature: str
+    label: str
+    value: Any
+    contribution: float
+    direction: Literal["augmente_risque", "reduit_risque"]
+
+
+class ExplicationOut(BaseModel):
+    base: float
+    logit: float
+    probabilite: float = Field(ge=0.0, le=1.0)
+    seuil: float
+    alerte: bool
+    contributions: list[ContributionItem]
+
+
 class PredictionOut(BaseModel):
     late_probability: float = Field(ge=0.0, le=1.0)
     is_late: bool
